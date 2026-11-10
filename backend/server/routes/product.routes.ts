@@ -1,0 +1,124 @@
+import { Router } from 'express';
+import { Product } from '../models/Product';
+import { StockMovement } from '../models/StockMovement';
+import { authenticateToken, AuthRequest } from '../middleware/auth';
+
+const router = Router();
+
+// GET /api/products (Public & Admin)
+router.get('/', async (req, res) => {
+  try {
+    const { category, search, activeOnly } = req.query;
+    const filter: any = {};
+
+    if (activeOnly === 'true') {
+      filter.isActive = true;
+    }
+    if (category && category !== 'All') {
+      filter.category = category;
+    }
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { sku: { $regex: search, $options: 'i' } },
+        { barcode: { $regex: search, $options: 'i' } },
+        { brand: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const products = await Product.find(filter).sort({ createdAt: -1 });
+    res.json({ success: true, products });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/products/:id
+router.get('/:id', async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    res.json({ success: true, product });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/products (Admin only)
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
+  try {
+    const data = req.body;
+    const newSku = data.sku || `SKU-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newBarcode = data.barcode || `890${Math.floor(100000000 + Math.random() * 900000000)}`;
+
+    const product = new Product({
+      sku: newSku,
+      barcode: newBarcode,
+      name: data.name || 'Untitled Accessory',
+      category: data.category || 'Other Accessories',
+      brand: data.brand || 'In-House Brand',
+      description: data.description || '',
+      costPrice: Number(data.costPrice) || 0,
+      sellingPrice: Number(data.sellingPrice) || 0,
+      currentStock: Number(data.currentStock) || 0,
+      alertThreshold: Number(data.alertThreshold) || 5,
+      material: data.material || '',
+      warrantyPeriod: data.warrantyPeriod || 'None',
+      image: data.image || 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&auto=format&fit=crop&q=80',
+      isActive: data.isActive !== undefined ? data.isActive : true,
+    });
+
+    const saved = await product.save();
+
+    // Log opening stock
+    if (saved.currentStock > 0) {
+      await StockMovement.create({
+        productId: saved._id.toString(),
+        productName: saved.name,
+        sku: saved.sku,
+        type: 'MANUAL_ADJUSTMENT',
+        quantityDelta: saved.currentStock,
+        balanceAfter: saved.currentStock,
+        referenceId: 'OPENING-STOCK',
+        unitCost: saved.costPrice,
+        reason: 'Initial Opening Stock entry',
+        performedBy: req.user?.name || 'Admin',
+      });
+    }
+
+    res.status(201).json({ success: true, product: saved });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// PUT /api/products/:id (Admin only)
+router.put('/:id', authenticateToken, async (req, res) => {
+  try {
+    const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    res.json({ success: true, product });
+  } catch (err: any) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// DELETE /api/products/:id (Admin only)
+router.delete('/:id', authenticateToken, async (req, res) => {
+  try {
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    res.json({ success: true, message: 'Product deleted successfully' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+export const productRoutes = router;
+
