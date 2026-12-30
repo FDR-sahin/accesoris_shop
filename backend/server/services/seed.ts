@@ -12,7 +12,24 @@ import {
   INITIAL_SETTINGS 
 } from '../data/seedData';
 
+const globalForSeed = globalThis as typeof globalThis & {
+  __auraSeedPromise?: Promise<void> | null;
+};
+
 export async function seedDatabase() {
+  if (globalForSeed.__auraSeedPromise) {
+    return globalForSeed.__auraSeedPromise;
+  }
+
+  globalForSeed.__auraSeedPromise = runSeed().catch((err) => {
+    globalForSeed.__auraSeedPromise = null;
+    throw err;
+  });
+
+  return globalForSeed.__auraSeedPromise;
+}
+
+async function runSeed() {
   try {
     // 1. Seed Default Admin Users
     const userCount = await User.countDocuments();

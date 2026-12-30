@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "npm run build:admin && concurrently -n \"API_SERVER,ERP_PORTAL\" -c \"blue,green\" \"tsx backend/server/index.ts\" \"vite backend/admin --port=3000 --host=0.0.0.0\"",
     "server": "npm run build:admin && tsx backend/server/index.ts",
@@ -10,7 +13,7 @@
     "build:admin": "vite build backend/admin",
     "build": "npm run build:admin",
     "start": "tsx backend/server/index.ts",
-    "clean": "node -e \"require('fs').rmSync('backend/admin/dist', { recursive: true, force: true })\""
+    "clean": "node -e \"for (const d of ['dist','backend/admin/dist']) require('fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

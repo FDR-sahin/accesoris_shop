@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import https from 'https';
+import { fileURLToPath } from 'url';
 import selfsigned from 'selfsigned';
 import { connectDB } from './config/db';
 import { seedDatabase } from './services/seed';
@@ -19,17 +20,73 @@ import { expenseRoutes } from './routes/expense.routes';
 import { reportRoutes } from './routes/report.routes';
 import { settingRoutes } from './routes/setting.routes';
 
+const currentDir = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+})();
+
 dotenv.config();
-if (import.meta.dirname) {
-  dotenv.config({ path: path.resolve(import.meta.dirname, '../.env') });
-  dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env') });
-}
+dotenv.config({ path: path.resolve(currentDir, '../.env') });
+dotenv.config({ path: path.resolve(currentDir, '../../.env') });
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
+const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
 
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
+
+// Ensure MongoDB is connected & seeded before handling API requests (critical for Vercel Serverless cold starts)
+let readyPromise: Promise<void> | null = null;
+async function ensureBackendReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await connectDB();
+      await seedDatabase();
+    })().catch((err) => {
+      readyPromise = null;
+      throw err;
+    });
+  }
+  return readyPromise;
+}
+
+// Health check endpoint (always responds immediately)
+app.get('/api/health', async (_req, res) => {
+  let dbStatus = 'connecting';
+  try {
+    await ensureBackendReady();
+    dbStatus = 'MongoDB Atlas Connected';
+  } catch (err: any) {
+    dbStatus = `Disconnected (${err?.message || 'error'})`;
+  }
+  res.json({
+    status: 'online',
+    service: 'AURA Luxe Accessories ERP API',
+    database: dbStatus,
+    environment: isVercel ? 'vercel-serverless' : 'local-node',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Ensure DB connection for all other /api routes
+app.use('/api', async (_req, res, next) => {
+  try {
+    await ensureBackendReady();
+    next();
+  } catch (err: any) {
+    res.status(500).json({
+      success: false,
+      message: 'ডাটাবেজের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে MONGO_URI যাচাই করুন।',
+      error: err?.message,
+    });
+  }
+});
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -43,7 +100,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/settings', settingRoutes);
 
-// Local Network Info (for instant mobile phone connection)
+// Local Network Info (for instant mobile phone connection in local Wi-Fi)
 app.get('/api/network-info', (_req, res) => {
   const interfaces = os.networkInterfaces();
   let localIp = 'localhost';
@@ -60,43 +117,36 @@ app.get('/api/network-info', (_req, res) => {
     localIp,
     port: PORT,
     httpsPort,
-    mobilePosUrl: `http://${localIp}:${PORT}`,
-    mobileHttpsUrl: `https://${localIp}:${httpsPort}`,
+    mobilePosUrl: isVercel ? '' : `http://${localIp}:${PORT}`,
+    mobileHttpsUrl: isVercel ? '' : `https://${localIp}:${httpsPort}`,
   });
 });
 
-// Health check endpoint
-app.get('/api/health', (_req, res) => {
-  res.json({
-    status: 'online',
-    service: 'Accessories ERP & Store API',
-    database: 'MongoDB Atlas',
-    timestamp: new Date().toISOString(),
-  });
-});
+// Serve built Admin ERP Portal locally (Vercel serves dist/ statically via CDN)
+if (!isVercel) {
+  const rootDistPath = path.resolve(currentDir, '../../dist');
+  const legacyAdminDistPath = path.resolve(currentDir, '../admin/dist');
+  const adminDistPath = fs.existsSync(rootDistPath) ? rootDistPath : legacyAdminDistPath;
 
-// Serve Admin ERP Portal directly from Backend
-const adminDistPath = path.resolve(import.meta.dirname, '../admin/dist');
-if (fs.existsSync(adminDistPath)) {
-  app.use(express.static(adminDistPath));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) {
-      return next();
-    }
-    res.sendFile(path.join(adminDistPath, 'index.html'));
-  });
+  if (fs.existsSync(adminDistPath)) {
+    app.use(express.static(adminDistPath));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) {
+        return next();
+      }
+      res.sendFile(path.join(adminDistPath, 'index.html'));
+    });
+  }
 }
 
 export async function startServer() {
   try {
-    await connectDB();
-    await seedDatabase();
+    await ensureBackendReady();
   } catch (err: any) {
     console.warn(`[MongoDB] Initial connection delayed (${err.message}). Retrying in 5s...`);
     setTimeout(async () => {
       try {
-        await connectDB();
-        await seedDatabase();
+        await ensureBackendReady();
       } catch (retryErr: any) {
         console.error('[MongoDB] Retry error:', retryErr.message);
       }
@@ -120,7 +170,7 @@ export async function startServer() {
     pems = await (selfsigned.generate as any)(
       [
         { name: 'commonName', value: localIp },
-        { name: 'organizationName', value: 'AURA Retail ERP' }
+        { name: 'organizationName', value: 'AURA Retail ERP' },
       ],
       { days: 365 }
     );
@@ -129,8 +179,8 @@ export async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[API Server] Accessories Shop Backend running on port ${PORT}`);
-    console.log(`[API Server] ➜ Local Admin:   http://localhost:${PORT}`);
+    console.log(`[API Server] Accessories Shop ERP running on port ${PORT}`);
+    console.log(`[API Server] ➜ Local ERP:     http://localhost:${PORT}`);
     console.log(`[API Server] ➜ Mobile Phone:  http://${localIp}:${PORT}`);
   });
 
@@ -146,9 +196,11 @@ export async function startServer() {
   }
 }
 
-// Auto-start if run directly
-startServer().catch(err => {
-  console.error('[API Server] Startup failed:', err);
-});
+// Only start HTTP/HTTPS listeners when running locally (never in Vercel Serverless)
+if (!isVercel) {
+  startServer().catch((err) => {
+    console.error('[API Server] Startup failed:', err);
+  });
+}
 
 export default app;
