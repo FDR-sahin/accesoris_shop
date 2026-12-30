@@ -60,40 +60,40 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   const totalNotifications = lowStockList.length;
 
   const tabLabels: Record<AdminTab, string> = {
-    pos: 'POS Cashier Terminal (বিক্রয়)',
-    dashboard: 'Executive Dashboard & Analytics',
-    products: 'Product Catalog & Pricing',
-    inventory: 'Inventory Balances & Ledger',
-    purchases: 'Inward Purchases & Shipments',
-    suppliers: 'Suppliers & Accounts Payable',
-    customers: 'Customers & Accounts Receivable',
-    expenses: 'Operating Expenses & Overheads',
-    reports: 'Profit & Loss Statement (COGS)',
-    settings: 'Shop Configuration & Rules',
-    audit: 'System Audit Logs',
+    pos: 'POS কাউন্টার (বিক্রয়)',
+    dashboard: 'ড্যাশবোর্ড',
+    products: 'পণ্য তালিকা',
+    inventory: 'মজুদ ও স্টক',
+    purchases: 'ক্রয় চালান',
+    suppliers: 'মহাজন খাতা',
+    customers: 'গ্রাহক ও বকেয়া',
+    expenses: 'খরচাপাতি',
+    reports: 'লাভ-ক্ষতি',
+    settings: 'সেটিংস',
+    audit: 'Audit Logs',
   };
 
   return (
-    <header className="bg-white border-b border-slate-200 text-slate-800 h-16 flex items-center justify-between px-3 sm:px-6 z-30 shrink-0 shadow-2xs">
+    <header className="bg-white border-b border-slate-200 text-slate-800 h-14 sm:h-16 flex items-center justify-between px-2.5 sm:px-6 z-30 shrink-0 shadow-2xs">
       {/* Left: Mobile Drawer Trigger + Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         {/* Mobile Sidebar Hamburger */}
         <button
           onClick={onToggleMobileSidebar}
-          className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           aria-label="Toggle Navigation Modules"
         >
           {mobileSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white text-sm shadow-xs shrink-0">
             A
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="font-semibold text-slate-900 truncate max-w-[120px] sm:max-w-none">{settings.shopName}</span>
-              <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />
+              <span className="font-semibold text-slate-900 hidden sm:inline truncate max-w-[180px]">{settings.shopName}</span>
+              <ChevronRight className="h-3 w-3 text-slate-400 shrink-0 hidden sm:inline" />
               <span className="text-blue-600 font-bold truncate">{tabLabels[activeAdminTab] || 'ERP'}</span>
             </div>
             <p className="text-[10px] sm:text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
@@ -107,8 +107,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       {/* Right Controls: Notifications Bell, Language, Profile, Logout */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Real-time Notifications Bell (Low stock & Pending orders) */}
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {/* Real-time Notifications Bell (Low stock) */}
         <div className="relative" ref={notificationRef}>
           <button
             onClick={() => setNotificationsOpen(!notificationsOpen)}
@@ -125,7 +125,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
           {/* Notifications Dropdown Window */}
           {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 py-3 z-50">
+            <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 py-3 z-50">
               <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-slate-900">

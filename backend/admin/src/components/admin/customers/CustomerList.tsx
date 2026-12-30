@@ -129,7 +129,7 @@ export const CustomerList: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 bg-slate-100 min-h-screen">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-5 bg-slate-100 min-h-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -246,8 +246,83 @@ export const CustomerList: React.FC = () => {
         </div>
       </div>
 
-      {/* Customers Table */}
-      <Card padding="none">
+      {/* Mobile Customer Cards (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {filteredCustomers.length === 0 ? (
+          <div className="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">
+            কোনো গ্রাহক পাওয়া যায়নি।
+          </div>
+        ) : (
+          filteredCustomers.map(cust => {
+            const hasDue = cust.currentDue > 0;
+            const isSendingThis = sendingCustId === cust.id;
+            return (
+              <div key={cust.id} className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900 truncate">{cust.name}</h3>
+                    <p className="text-xs font-mono text-slate-600 mt-0.5">{cust.phone}</p>
+                    {cust.email && <p className="text-[11px] font-mono text-blue-700 truncate">{cust.email}</p>}
+                  </div>
+                  <div className="text-right shrink-0">
+                    {hasDue ? (
+                      <span className="inline-block px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-mono font-black text-xs">
+                        বাকি: {formatMoney(cust.currentDue)}
+                      </span>
+                    ) : (
+                      <span className="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                        ✓ ক্লিয়ার
+                      </span>
+                    )}
+                    <p className="text-[10px] text-slate-400 mt-1 font-mono">
+                      মোট: {formatMoney(cust.totalSpent)} ({cust.totalOrders} অর্ডার)
+                    </p>
+                  </div>
+                </div>
+
+                {hasDue && (
+                  <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => sendWhatsAppReminder(cust)}
+                      className="flex-1 py-2 px-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>WhatsApp</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEmailReminder(cust)}
+                      disabled={isSendingThis}
+                      className={`flex-1 py-2 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer ${
+                        cust.email ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-400'
+                      }`}
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>{isSendingThis ? 'যাচ্ছে...' : 'ইমেইল'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCustomer(cust);
+                        setCollectAmount(cust.currentDue);
+                        setIsCollectModalOpen(true);
+                      }}
+                      className="flex-1 py-2 px-2 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <DollarSign className="h-3.5 w-3.5" />
+                      <span>আদায়</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Customers Table (Desktop md+) */}
+      <Card padding="none" className="hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] border-b border-slate-200">

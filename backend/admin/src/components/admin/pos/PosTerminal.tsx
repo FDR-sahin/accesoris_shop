@@ -418,22 +418,24 @@ export const PosTerminal: React.FC = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col lg:flex-row overflow-hidden bg-slate-100">
+    <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-hidden bg-slate-100">
       
       {/* মোবাইল ট্যাব সুইচার (< lg) */}
-      <div className="lg:hidden flex items-center justify-between p-2.5 bg-white border-b border-slate-200">
-        <div className="flex gap-2">
+      <div className="lg:hidden shrink-0 flex items-center justify-between px-3 py-2 bg-white border-b border-slate-200 shadow-2xs">
+        <div className="flex gap-1.5">
           <button
+            type="button"
             onClick={() => setMobileTab('items')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               mobileTab === 'items' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 bg-slate-100'
             }`}
           >
-            ১. পণ্য তালিকা ({filteredProducts.length})
+            ১. পণ্য ({filteredProducts.length})
           </button>
           <button
+            type="button"
             onClick={() => setMobileTab('cart')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               mobileTab === 'cart' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 bg-slate-100'
             }`}
           >
@@ -448,29 +450,15 @@ export const PosTerminal: React.FC = () => {
       </div>
 
       {/* বাম পাশ: পণ্য তালিকা ও স্ক্যানার সেকশন */}
-      <div className={`flex-1 flex flex-col min-w-0 p-3 sm:p-4 border-r border-slate-200 overflow-hidden ${
+      <div className={`flex-1 min-h-0 flex flex-col min-w-0 p-2.5 sm:p-4 lg:border-r border-slate-200 overflow-hidden ${
         mobileTab === 'items' ? 'flex' : 'hidden lg:flex'
       }`}>
         
         {/* সুপারশপ স্ক্যান ও অ্যাকশন বার */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+        <div className="grid grid-cols-12 gap-2 mb-2.5 shrink-0">
           
-          {/* Hardware Barcode Gun Input (Instant scan) */}
-          <div className="sm:col-span-6 relative">
-            <Barcode className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              ref={barcodeGunRef}
-              type="text"
-              placeholder="বারকোড গান দিয়ে স্ক্যান বা কোড লিখুন (Enter চাপলেই যোগ)..."
-              value={barcodeGunInput}
-              onChange={e => setBarcodeGunInput(e.target.value)}
-              onKeyDown={handleBarcodeGunKeyDown}
-              className="w-full pl-10 pr-3 py-2.5 text-xs font-mono font-bold rounded-2xl border-2 border-blue-500/30 bg-white text-slate-900 shadow-2xs focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-
-          {/* Camera Scanner Button (Continuous) */}
-          <div className="sm:col-span-4">
+          {/* Camera Scanner Button (Top priority on mobile) */}
+          <div className="col-span-8 sm:col-span-4 sm:order-2">
             <button
               type="button"
               onClick={() => setIsCameraScannerOpen(true)}
@@ -482,16 +470,30 @@ export const PosTerminal: React.FC = () => {
           </div>
 
           {/* Sticker Print Modal Button */}
-          <div className="sm:col-span-2 flex gap-1">
+          <div className="col-span-4 sm:col-span-2 sm:order-3 flex">
             <button
               type="button"
               onClick={() => setIsBarcodeTagModalOpen(true)}
-              className="flex-1 py-2.5 px-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs"
+              className="w-full py-2.5 px-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-2xs"
               title="পণ্যের গায়ে লাগানোর বারকোড স্টিকার প্রিন্ট করুন"
             >
               <Tag className="h-3.5 w-3.5 text-slate-500" />
               <span>🏷️ স্টিকার</span>
             </button>
+          </div>
+
+          {/* Hardware Barcode Gun Input (Instant scan) */}
+          <div className="col-span-12 sm:col-span-6 sm:order-1 relative">
+            <Barcode className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              ref={barcodeGunRef}
+              type="text"
+              placeholder="বারকোড গান দিয়ে স্ক্যান বা কোড লিখুন (Enter)..."
+              value={barcodeGunInput}
+              onChange={e => setBarcodeGunInput(e.target.value)}
+              onKeyDown={handleBarcodeGunKeyDown}
+              className="w-full pl-10 pr-3 py-2 text-sm sm:text-xs font-mono font-bold rounded-2xl border-2 border-blue-500/30 bg-white text-slate-900 shadow-2xs focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
           </div>
         </div>
 
@@ -611,32 +613,41 @@ export const PosTerminal: React.FC = () => {
       </div>
 
       {/* ডান পাশ: সুপারশপ ক্যাশ মেমো / বিলিং স্লিপ */}
-      <div className={`w-full lg:w-[410px] bg-white border-t lg:border-t-0 flex flex-col justify-between shadow-xl overflow-hidden ${
+      <div className={`w-full lg:w-[410px] flex-1 lg:flex-none min-h-0 bg-white border-t lg:border-t-0 flex flex-col justify-between shadow-xl overflow-y-auto lg:overflow-hidden ${
         mobileTab === 'cart' ? 'flex' : 'hidden lg:flex'
       }`}>
         
         {/* কার্ট হেডার */}
-        <div className="p-3.5 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between">
+        <div className="p-3 sm:p-3.5 border-b border-slate-200 bg-slate-900 text-white flex items-center justify-between shrink-0 sticky top-0 z-10">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-emerald-400" />
             <h3 className="text-xs font-extrabold uppercase tracking-wider">
               ক্যাশ মেমো / ইনভয়েস ({totalItemsCount} পিস)
             </h3>
           </div>
-          {cart.length > 0 && (
+          <div className="flex items-center gap-3">
             <button
-              onClick={clearCart}
-              className="text-xs text-rose-300 hover:text-rose-100 underline cursor-pointer"
+              type="button"
+              onClick={() => setMobileTab('items')}
+              className="lg:hidden text-[11px] font-bold text-blue-300 hover:text-white cursor-pointer"
             >
-              সব মুছুন
+              + আরও পণ্য
             </button>
-          )}
+            {cart.length > 0 && (
+              <button
+                onClick={clearCart}
+                className="text-xs text-rose-300 hover:text-rose-100 underline cursor-pointer"
+              >
+                সব মুছুন
+              </button>
+            )}
+          </div>
         </div>
 
         {/* কার্টের আইটেমসমূহ */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <div className="lg:flex-1 lg:overflow-y-auto p-3 space-y-2 shrink-0">
           {cart.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-400 py-16 text-center">
+            <div className="h-full flex flex-col items-center justify-center text-slate-400 py-10 lg:py-16 text-center">
               <ShoppingBag className="h-12 w-12 text-slate-200 mb-2" />
               <p className="text-xs font-bold text-slate-600">কার্ট ও স্লিপ খালি আছে</p>
               <p className="text-[11px] text-slate-400 mt-1 max-w-[220px]">
@@ -700,7 +711,7 @@ export const PosTerminal: React.FC = () => {
         </div>
 
         {/* সুপারশপ বিলিং, ডিসকাউন্ট ও ক্যাশ পেমেন্ট প্যানেল */}
-        <div className="p-3.5 border-t border-slate-200 bg-slate-50 space-y-2.5">
+        <div className="p-3 sm:p-3.5 border-t border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
           
           {/* ডিসকাউন্ট ও ভ্যাট সেকশন */}
           <div className="grid grid-cols-2 gap-2">

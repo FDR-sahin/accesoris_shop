@@ -139,7 +139,7 @@ export const ExpenseList: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 bg-slate-100 min-h-screen">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-5 bg-slate-100 min-h-full">
       
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
