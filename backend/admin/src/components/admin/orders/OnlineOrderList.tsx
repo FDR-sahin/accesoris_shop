@@ -407,7 +407,7 @@ export const OnlineOrderList: React.FC = () => {
                       <Button
                         size="sm"
                         variant={hasAnyShortage ? 'outline' : 'primary'}
-                        loading={isUpdating}
+                        isLoading={isUpdating}
                         disabled={!!updatingOrderId}
                         icon={hasAnyShortage ? <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                         onClick={() => handleStatusChange(orderId, 'CONFIRMED', hasAnyShortage)}
@@ -423,7 +423,7 @@ export const OnlineOrderList: React.FC = () => {
                       <Button
                         size="sm"
                         variant="secondary"
-                        loading={isUpdating}
+                        isLoading={isUpdating}
                         disabled={!!updatingOrderId}
                         icon={<Truck className="h-3.5 w-3.5" />}
                         onClick={() => handleStatusChange(orderId, 'SHIPPED')}
@@ -436,7 +436,7 @@ export const OnlineOrderList: React.FC = () => {
                       <Button
                         size="sm"
                         variant="success"
-                        loading={isUpdating}
+                        isLoading={isUpdating}
                         disabled={!!updatingOrderId}
                         icon={<PackageCheck className="h-3.5 w-3.5" />}
                         onClick={() => handleStatusChange(orderId, 'DELIVERED')}
@@ -449,7 +449,7 @@ export const OnlineOrderList: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        loading={isUpdating}
+                        isLoading={isUpdating}
                         disabled={!!updatingOrderId}
                         icon={<XCircle className="h-3.5 w-3.5 text-rose-600" />}
                         onClick={() => handleStatusChange(orderId, 'CANCELLED')}

@@ -1,7 +1,8 @@
 import { Product, ShopSettings, CustomerAccount, CustomerOrder } from '../types';
 import { FALLBACK_PRODUCTS } from '../data/mockProducts';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const isLocalhost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_BASE = isLocalhost ? (import.meta.env.VITE_API_URL || '/api') : '/api';
 
 function getCustomerAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('aura_customer_token');

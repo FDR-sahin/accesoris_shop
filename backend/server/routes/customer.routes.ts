@@ -6,7 +6,7 @@ import { authenticateToken } from '../middleware/auth';
 import { sendDueReminderEmail } from '../services/email.service';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
+const getJwtSecret = () => process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
 
 // Customer Auth Middleware
 export const authenticateCustomer = async (req: any, res: Response, next: NextFunction) => {
@@ -17,7 +17,7 @@ export const authenticateCustomer = async (req: any, res: Response, next: NextFu
       return res.status(401).json({ success: false, message: 'Customer login required' });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; phone: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; phone: string };
     const customer = await Customer.findById(decoded.id);
     if (!customer) {
       return res.status(401).json({ success: false, message: 'Account not found or session expired' });
@@ -64,7 +64,7 @@ router.post('/register', async (req, res) => {
 
     const token = jwt.sign(
       { id: customer._id, phone: customer.phone, name: customer.name },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 
@@ -110,7 +110,7 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: customer._id, phone: customer.phone, name: customer.name },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '30d' }
     );
 

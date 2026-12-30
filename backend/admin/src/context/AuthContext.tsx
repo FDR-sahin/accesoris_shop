@@ -18,8 +18,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('aura_admin_token'));
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('aura_admin_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('aura_admin_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      localStorage.removeItem('aura_admin_user');
+      return null;
+    }
   });
   const [loading, setLoading] = useState(true);
 

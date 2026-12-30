@@ -19,16 +19,18 @@ export const PhoneConnectModal: React.FC<PhoneConnectModalProps> = ({ isOpen, on
     fetch('/api/network-info')
       .then(res => res.json())
       .then(data => {
-        if (data.mobilePosUrl) {
+        if (data.mobileHttpsUrl) {
+          setMobileUrl(data.mobileHttpsUrl);
+        } else if (data.mobilePosUrl) {
           setMobileUrl(data.mobilePosUrl);
         } else {
-          setMobileUrl(`http://${window.location.hostname}:5000`);
+          setMobileUrl(`https://${window.location.hostname}:5443`);
         }
       })
       .catch(() => {
         // Fallback to window location hostname
         const host = window.location.hostname === 'localhost' ? '192.168.0.103' : window.location.hostname;
-        setMobileUrl(`http://${host}:5000`);
+        setMobileUrl(`https://${host}:5443`);
       })
       .finally(() => {
         setIsLoading(false);

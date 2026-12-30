@@ -22,27 +22,33 @@ import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from '@zxing/
 interface CameraBarcodeScannerProps {
   isOpen: boolean;
   onClose: () => void;
-  products: Product[];
-  onProductScanned: (product: Product) => void;
-  formatMoney: (amount: number) => string;
+  products?: Product[];
+  onProductScanned?: (product: Product) => void;
+  formatMoney?: (amount: number) => string;
   cartCount?: number;
   cartTotal?: number;
   cart?: CartItem[];
   onUpdateQuantity?: (productId: string, delta: number) => void;
   onViewCart?: () => void;
+  mode?: 'pos' | 'capture';
+  onBarcodeCaptured?: (barcode: string) => void;
+  onQuickAddProduct?: (barcode: string) => void;
 }
 
 export const CameraBarcodeScanner: React.FC<CameraBarcodeScannerProps> = ({
   isOpen,
   onClose,
-  products,
+  products = [],
   onProductScanned,
-  formatMoney,
+  formatMoney = (v) => `৳${v}`,
   cartCount = 0,
   cartTotal = 0,
   cart = [],
   onUpdateQuantity,
   onViewCart,
+  mode = 'pos',
+  onBarcodeCaptured,
+  onQuickAddProduct,
 }) => {
   const [isLiveActive, setIsLiveActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -120,18 +126,24 @@ export const CameraBarcodeScanner: React.FC<CameraBarcodeScannerProps> = ({
 
     playBeep();
 
+    if (mode === 'capture' && onBarcodeCaptured) {
+      onBarcodeCaptured(clean);
+      onClose();
+      return;
+    }
+
     const matched = matchProductBarcode(products, clean);
     if (matched) {
       setUnrecognizedCode(null);
       setLastScannedProduct(matched);
       setLastScannedCode(clean);
-      onProductScanned(matched);
+      onProductScanned?.(matched);
     } else {
       setUnrecognizedCode(clean);
       setLastScannedProduct(null);
       setLastScannedCode(clean);
     }
-  }, [products, onProductScanned, playBeep]);
+  }, [products, onProductScanned, playBeep, mode, onBarcodeCaptured, onClose]);
 
   /**
    * Start Live Camera Stream & Detection Loop
@@ -329,16 +341,20 @@ export const CameraBarcodeScanner: React.FC<CameraBarcodeScannerProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/90 backdrop-blur-md">
       <div className="relative w-full max-w-lg bg-slate-900 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[96vh] border border-slate-800">
         
-        {/* Header */}
+          {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 bg-slate-900/95 border-b border-slate-800 text-white z-20">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
             <div>
               <h3 className="font-black text-sm text-white flex items-center gap-1.5">
-                <span>সুপারশপ বারকোড স্ক্যানার</span>
+                <span>{mode === 'capture' ? 'পণ্যের বারকোড স্ক্যান করুন' : 'সুপারশপ বারকোড স্ক্যানার'}</span>
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-400 font-mono px-1.5 py-0.2 rounded border border-emerald-500/30">LIVE</span>
               </h3>
-              <p className="text-[10px] text-slate-400">বারকোড সামনে ধরলেই স্ক্যান হবে (অটো রানঅ্যাওয়ে বন্ধ)</p>
+              <p className="text-[10px] text-slate-400">
+                {mode === 'capture'
+                  ? 'সাবান, ফেসওয়াশ বা প্যাকেটের গায়ে থাকা বারকোডে ক্যামেরা ধরুন'
+                  : 'বারকোড সামনে ধরলেই স্ক্যান হবে (অটো রানঅ্যাওয়ে বন্ধ)'}
+              </p>
             </div>
           </div>
 
@@ -395,21 +411,38 @@ export const CameraBarcodeScanner: React.FC<CameraBarcodeScannerProps> = ({
 
           {/* Unrecognized Code Alert */}
           {unrecognizedCode && (
-            <div className="absolute top-2 inset-x-3 bg-rose-600 text-white p-2.5 rounded-xl shadow-xl flex items-center justify-between gap-2 z-30 border border-rose-400 animate-in fade-in">
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertCircle className="h-4 w-4 shrink-0 text-white" />
-                <div className="text-xs">
-                  <p className="font-bold">পণ্য পাওয়া যায়নি!</p>
-                  <p className="text-[10px] text-rose-100 font-mono">কোড: {unrecognizedCode}</p>
+            <div className="absolute top-2 inset-x-3 bg-rose-600 text-white p-2.5 rounded-xl shadow-xl flex flex-col gap-2 z-30 border border-rose-400 animate-in fade-in">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-white" />
+                  <div className="text-xs">
+                    <p className="font-bold">পণ্যটি দোকানে সেভ করা নেই!</p>
+                    <p className="text-[10px] text-rose-100 font-mono">বারকোড: {unrecognizedCode}</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setUnrecognizedCode(null)}
+                  className="px-2 py-1 rounded bg-white/20 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  বাতিল
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setUnrecognizedCode(null)}
-                className="px-2 py-1 rounded bg-white/20 text-white text-[11px] font-bold"
-              >
-                ঠিক আছে
-              </button>
+              {onQuickAddProduct && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = unrecognizedCode;
+                    setUnrecognizedCode(null);
+                    onClose();
+                    onQuickAddProduct(code);
+                  }}
+                  className="w-full py-1.5 px-3 rounded-lg bg-white text-rose-700 hover:bg-rose-50 font-black text-xs flex items-center justify-center gap-1.5 shadow cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>এই বারকোড দিয়ে নতুন পণ্য সেভ ও কার্টে নিন</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -565,57 +598,61 @@ export const CameraBarcodeScanner: React.FC<CameraBarcodeScannerProps> = ({
             </form>
           </div>
 
-          {/* Demo Barcodes */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[10px]">
-            <span className="text-slate-500 font-bold uppercase shrink-0">ক্লিক টেস্ট:</span>
-            {products.slice(0, 4).map(p => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  lockedBarcodeRef.current = null;
-                  handleBarcodeDecoded(p.barcode);
-                }}
-                className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono shrink-0 cursor-pointer"
-              >
-                <span>{p.name.split(' ')[0]}</span> ({formatMoney(p.sellingPrice)})
-              </button>
-            ))}
-          </div>
+          {/* Demo Barcodes (only in POS mode) */}
+          {mode === 'pos' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[10px]">
+              <span className="text-slate-500 font-bold uppercase shrink-0">ক্লিক টেস্ট:</span>
+              {products.slice(0, 4).map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    lockedBarcodeRef.current = null;
+                    handleBarcodeDecoded(p.barcode);
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono shrink-0 cursor-pointer"
+                >
+                  <span>{p.name.split(' ')[0]}</span> ({formatMoney(p.sellingPrice)})
+                </button>
+              ))}
+            </div>
+          )}
 
         </div>
 
         {/* Bottom Cart Status & View Cart / Print Slip Button */}
-        <div className="p-3.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center">
-              <ShoppingBag className="h-5 w-5" />
+        {mode === 'pos' && (
+          <div className="p-3.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  {cartCount > 0 ? `কার্টে মোট ${cartCount} টি পণ্য` : 'কার্ট খালি আছে'}
+                </span>
+                <span className="text-xs font-mono font-black text-amber-300">
+                  মোট বিল: {formatMoney(cartTotal)}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-xs font-bold text-white block">
-                {cartCount > 0 ? `কার্টে মোট ${cartCount} টি পণ্য` : 'কার্ট খালি আছে'}
-              </span>
-              <span className="text-xs font-mono font-black text-amber-300">
-                মোট বিল: {formatMoney(cartTotal)}
-              </span>
-            </div>
-          </div>
 
-          <button
-            onClick={() => {
-              onClose();
-              onViewCart?.();
-            }}
-            className={`px-4 py-2.5 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer transition-all active:scale-95 ${
-              cartCount > 0
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/30'
-                : 'bg-slate-800 text-slate-400 hover:text-white'
-            }`}
-          >
-            <span>🧾 স্লিপ প্রিন্ট ও পেমেন্ট</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
+            <button
+              onClick={() => {
+                onClose();
+                onViewCart?.();
+              }}
+              className={`px-4 py-2.5 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer transition-all active:scale-95 ${
+                cartCount > 0
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/30'
+                  : 'bg-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <span>🧾 স্লিপ প্রিন্ট ও পেমেন্ট</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
       </div>
     </div>

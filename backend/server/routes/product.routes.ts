@@ -33,6 +33,98 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Helper: fetch product suggestion from free OpenBeautyFacts / OpenFoodFacts APIs
+async function fetchExternalBarcodeSuggestion(barcode: string) {
+  const endpoints = [
+    `https://world.openbeautyfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`,
+    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`,
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const resp = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      if (!resp.ok) continue;
+      const json: any = await resp.json();
+      if (json && json.status === 1 && json.product) {
+        const p = json.product;
+        const name = (p.product_name || p.product_name_en || p.generic_name || '').trim();
+        const brand = (p.brands || '').split(',')[0]?.trim() || '';
+        const image = p.image_front_small_url || p.image_front_url || p.image_url || '';
+        const catsText = `${p.categories || ''} ${name}`.toLowerCase();
+
+        let suggestedCategory = 'Grocery & Daily Needs';
+        if (/soap|body wash|shower|bath|সাবান/.test(catsText)) {
+          suggestedCategory = 'Soap & Body Care';
+        } else if (/face\s?wash|cleanser|facial|scrub|cream|lotion|moisturizer|skin/.test(catsText)) {
+          suggestedCategory = 'Facewash & Skincare';
+        } else if (/lipstick|makeup|cosmetic|mascara|foundation|kajal|nail/.test(catsText)) {
+          suggestedCategory = 'Cosmetics & Beauty';
+        } else if (/perfume|deodorant|body spray|attar|fragrance/.test(catsText)) {
+          suggestedCategory = 'Perfumes & Deodorants';
+        } else if (url.includes('openbeautyfacts')) {
+          suggestedCategory = 'Cosmetics & Beauty';
+        }
+
+        if (name || brand || image) {
+          return {
+            foundOnline: true,
+            suggestion: {
+              barcode,
+              name: brand && name && !name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${name}` : (name || brand),
+              brand: brand || 'Branded',
+              image,
+              category: suggestedCategory,
+              material: p.quantity || '',
+            },
+          };
+        }
+      }
+    } catch {
+      // Ignore network timeout/error and continue
+    }
+  }
+
+  return { foundOnline: false, suggestion: { barcode } };
+}
+
+// GET /api/products/lookup/:barcode (Admin barcode scan lookup)
+router.get('/lookup/:barcode', authenticateToken, async (req, res) => {
+  try {
+    const raw = (req.params.barcode || '').trim();
+    if (!raw) {
+      return res.status(400).json({ success: false, message: 'Barcode is required' });
+    }
+
+    const stripped = raw.replace(/^0+/, '');
+    const candidates = Array.from(new Set([raw, stripped, `0${raw}`].filter(Boolean)));
+
+    const existing = await Product.findOne({
+      $or: [
+        { barcode: { $in: candidates } },
+        { sku: { $regex: `^${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' } },
+      ],
+    });
+
+    if (existing) {
+      return res.json({
+        success: true,
+        foundInShop: true,
+        product: existing,
+      });
+    }
+
+    const external = await fetchExternalBarcodeSuggestion(raw);
+    return res.json({
+      success: true,
+      foundInShop: false,
+      foundOnline: external.foundOnline,
+      suggestion: external.suggestion,
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // GET /api/products/:id
 router.get('/:id', async (req, res) => {
   try {
@@ -90,6 +182,13 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 
     res.status(201).json({ success: true, product: saved });
   } catch (err: any) {
+    if (err?.code === 11000) {
+      const field = err?.keyPattern?.barcode ? 'বারকোড' : err?.keyPattern?.sku ? 'SKU কোড' : 'তথ্য';
+      return res.status(400).json({
+        success: false,
+        message: `এই ${field} দিয়ে ইতিমধ্যে একটি পণ্য সেভ করা আছে! অনুগ্রহ করে নতুন বারকোড দিন অথবা আগের পণ্যটি এডিট করুন।`,
+      });
+    }
     res.status(400).json({ success: false, message: err.message });
   }
 });
@@ -103,6 +202,13 @@ router.put('/:id', authenticateToken, async (req, res) => {
     }
     res.json({ success: true, product });
   } catch (err: any) {
+    if (err?.code === 11000) {
+      const field = err?.keyPattern?.barcode ? 'বারকোড' : err?.keyPattern?.sku ? 'SKU কোড' : 'তথ্য';
+      return res.status(400).json({
+        success: false,
+        message: `এই ${field} দিয়ে ইতিমধ্যে একটি পণ্য সেভ করা আছে! অনুগ্রহ করে নতুন বারকোড দিন অথবা আগের পণ্যটি এডিট করুন।`,
+      });
+    }
     res.status(400).json({ success: false, message: err.message });
   }
 });

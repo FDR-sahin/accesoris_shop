@@ -117,7 +117,7 @@ export async function startServer() {
   const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 5443;
   let pems: any = null;
   try {
-    pems = await selfsigned.generate(
+    pems = await (selfsigned.generate as any)(
       [
         { name: 'commonName', value: localIp },
         { name: 'organizationName', value: 'AURA Retail ERP' }

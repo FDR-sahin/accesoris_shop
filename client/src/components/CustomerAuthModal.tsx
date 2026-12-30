@@ -186,24 +186,39 @@ export const CustomerAuthModal: React.FC = () => {
               </button>
 
               {/* Quick Demo Customer Login Preset */}
-              <div className="pt-3 border-t border-slate-100">
+              <div className="pt-3 border-t border-slate-100 space-y-2">
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={loading}
+                  onClick={async () => {
                     setLoginPhoneOrEmail('01700000000');
                     setLoginPassword('customer123');
                     setError(null);
+                    try {
+                      setLoading(true);
+                      const res = await customerLogin('01700000000', 'customer123');
+                      if (!res.success) {
+                        setError(res.message || 'Login failed. Please verify credentials.');
+                      }
+                    } catch (err: any) {
+                      setError(err.message || 'Login error.');
+                    } finally {
+                      setLoading(false);
+                    }
                   }}
-                  className="w-full p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition-colors cursor-pointer group"
+                  className="w-full p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition-colors cursor-pointer group disabled:opacity-50"
                 >
                   <div className="flex items-center justify-between text-xs font-bold text-amber-900">
                     <span>⚡ টেস্ট কাস্টমার লগইন (Demo Account)</span>
-                    <span className="text-[10px] text-amber-700 font-semibold underline group-hover:text-amber-900">অটোফিল</span>
+                    <span className="text-[10px] text-amber-700 font-semibold underline group-hover:text-amber-900">১-ক্লিক লগইন</span>
                   </div>
                   <div className="text-[11px] text-amber-700 mt-0.5">
                     ফোন: <span className="font-mono font-bold">01700000000</span> | পাসওয়ার্ড: <span className="font-mono font-bold">customer123</span>
                   </div>
                 </button>
+                <p className="text-[10px] text-center text-slate-400">
+                  এটি শুধুমাত্র কাস্টমার লগইন। স্টাফ/অ্যাডমিন প্যানেলের জন্য পোর্ট <span className="font-mono font-semibold text-slate-600">:5000</span> ব্যবহার করুন।
+                </p>
               </div>
 
               <div className="text-center pt-2">

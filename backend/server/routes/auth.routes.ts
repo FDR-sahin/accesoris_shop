@@ -4,7 +4,7 @@ import { User } from '../models/User';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
+const getJwtSecret = () => process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
 
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
@@ -26,7 +26,7 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: user._id, email: user.email, role: user.role, name: user.name },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '7d' }
     );
 

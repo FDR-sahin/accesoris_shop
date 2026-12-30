@@ -29,19 +29,26 @@ import { Modal } from '../../common/Modal';
 import { Button } from '../../common/Button';
 import { generateBarcodeSvg } from '../../../utils/barcode';
 import { matchProductBarcode } from '../../../utils/barcodeDecoder';
+import { adminApi } from '../../../services/api';
 
 const SIMPLE_CATEGORIES: (AccessoryCategory | 'ALL')[] = [
   'ALL',
+  'Soap & Body Care',
+  'Facewash & Skincare',
+  'Cosmetics & Beauty',
+  'Perfumes & Deodorants',
+  'Grocery & Daily Needs',
   'Sunglasses',
   'Bags & Backpacks',
   'Wallets & Cardholders',
   'Watches',
   'Belts',
-  'Tech & Mobile Accessories'
+  'Tech & Mobile Accessories',
+  'Other Accessories',
 ];
 
 export const PosTerminal: React.FC = () => {
-  const { products, checkoutPOS, settings, formatMoney, lang, addToast, hasPermission } = useApp();
+  const { products, checkoutPOS, saveProduct, settings, formatMoney, lang, addToast, hasPermission } = useApp();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<AccessoryCategory | 'ALL'>('ALL');
@@ -68,7 +75,23 @@ export const PosTerminal: React.FC = () => {
   const [isBarcodeTagModalOpen, setIsBarcodeTagModalOpen] = useState(false);
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
 
-  const canViewCost = hasPermission('products:viewCost');
+  // Quick-add unknown scanned product right at POS
+  const [quickAddDraft, setQuickAddDraft] = useState<{
+    barcode: string;
+    name: string;
+    brand: string;
+    category: AccessoryCategory;
+    costPrice: number;
+    sellingPrice: number;
+    currentStock: number;
+    image: string;
+    note?: string;
+  } | null>(null);
+  const [isQuickSaving, setIsQuickSaving] = useState(false);
+
+  const canManageProducts = hasPermission('products:manage');
+
+  const canViewCost = hasPermission('reports:view_financials');
 
   // Audio Beep
   const playBeep = () => {
@@ -180,6 +203,86 @@ export const PosTerminal: React.FC = () => {
     setCashReceived(0);
   };
 
+  const openQuickAddWithBarcode = async (rawCode: string) => {
+    const code = rawCode.trim();
+    if (!code) return;
+
+    const cleanTail = code.replace(/[^a-zA-Z0-9]/g, '').slice(-5) || Math.floor(1000 + Math.random() * 9000);
+    setQuickAddDraft({
+      barcode: code,
+      name: '',
+      brand: '',
+      category: 'Soap & Body Care',
+      costPrice: 0,
+      sellingPrice: 0,
+      currentStock: 12,
+      image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&auto=format&fit=crop&q=80',
+      note: 'অনলাইন ডাটাবেজ খোঁজা হচ্ছে...',
+    });
+
+    try {
+      const res = await adminApi.lookupBarcode(code);
+      if (res.foundInShop && res.product) {
+        setQuickAddDraft(null);
+        addToCart(res.product);
+        return;
+      }
+      const s = res.suggestion;
+      const validCat = SIMPLE_CATEGORIES.includes(s?.category as AccessoryCategory)
+        ? (s?.category as AccessoryCategory)
+        : 'Soap & Body Care';
+
+      setQuickAddDraft(prev => prev ? {
+        ...prev,
+        name: s?.name || prev.name,
+        brand: s?.brand || prev.brand,
+        category: validCat,
+        image: s?.image || prev.image,
+        note: res.foundOnline && s?.name
+          ? `🌐 অনলাইন থেকে পাওয়া গেছে: ${s.name} — দাম লিখে সেভ করুন!`
+          : `📦 বারকোড (${code}) রেডি! শুধু নাম ও দাম লিখে সেভ করলেই কার্টে যোগ হবে।`,
+      } : null);
+    } catch {
+      setQuickAddDraft(prev => prev ? {
+        ...prev,
+        note: `📦 বারকোড (${code}) রেডি! নাম, দাম ও স্টক লিখে সেভ করুন।`,
+      } : null);
+    }
+  };
+
+  const handleQuickAddSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickAddDraft || !quickAddDraft.name.trim() || quickAddDraft.sellingPrice <= 0) {
+      addToast('warning', 'তথ্য দিন', 'পণ্যের নাম এবং বিক্রয়মূল্য (MRP) অবশ্যই দিতে হবে।');
+      return;
+    }
+
+    try {
+      setIsQuickSaving(true);
+      const cleanTail = quickAddDraft.barcode.replace(/[^a-zA-Z0-9]/g, '').slice(-5) || Math.floor(1000 + Math.random() * 9000);
+      const saved = await saveProduct({
+        sku: `PRD-${cleanTail}-${Math.floor(10 + Math.random() * 89)}`,
+        barcode: quickAddDraft.barcode,
+        name: quickAddDraft.name.trim(),
+        brand: quickAddDraft.brand.trim() || 'Branded',
+        category: quickAddDraft.category,
+        costPrice: Number(quickAddDraft.costPrice) || 0,
+        sellingPrice: Number(quickAddDraft.sellingPrice) || 0,
+        currentStock: Math.max(1, Number(quickAddDraft.currentStock) || 1),
+        alertThreshold: 5,
+        image: quickAddDraft.image,
+        isActive: true,
+      });
+
+      setQuickAddDraft(null);
+      addToCart(saved);
+    } catch (err: any) {
+      addToast('error', 'সেভ হয়নি', err.message || 'পণ্যটি সেভ করা যায়নি।');
+    } finally {
+      setIsQuickSaving(false);
+    }
+  };
+
   // Barcode Gun KeyDown Handler
   const handleBarcodeGunKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -192,6 +295,9 @@ export const PosTerminal: React.FC = () => {
       if (matched) {
         addToCart(matched);
         setBarcodeGunInput('');
+      } else if (canManageProducts) {
+        setBarcodeGunInput('');
+        openQuickAddWithBarcode(code);
       } else {
         addToast('warning', 'পণ্য পাওয়া যায়নি', `"${code}" বারকোডের কোনো পণ্য পাওয়া যায়নি।`);
       }
@@ -206,6 +312,8 @@ export const PosTerminal: React.FC = () => {
     let lastKeyTime = Date.now();
 
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (quickAddDraft || inspectProduct) return;
+
       const target = e.target as HTMLElement | null;
       const tagName = target?.tagName?.toLowerCase();
       const isInput = tagName === 'input' || tagName === 'textarea' || tagName === 'select';
@@ -229,6 +337,9 @@ export const PosTerminal: React.FC = () => {
           if (matched) {
             addToCart(matched);
             setBarcodeGunInput('');
+          } else if (canManageProducts) {
+            setBarcodeGunInput('');
+            openQuickAddWithBarcode(cleanBuffer);
           } else {
             addToast('warning', 'পণ্য পাওয়া যায়নি', `"${cleanBuffer}" বারকোডের পণ্য পাওয়া যায়নি।`);
           }
@@ -241,7 +352,7 @@ export const PosTerminal: React.FC = () => {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [products, addToCart, addToast]);
+  }, [products, addToCart, addToast, canManageProducts, quickAddDraft, inspectProduct]);
 
   // Calculations
   const subtotal = useMemo(() => {
@@ -900,11 +1011,123 @@ export const PosTerminal: React.FC = () => {
         cartTotal={grandTotal}
         cart={cart}
         onUpdateQuantity={updateQuantity}
+        onQuickAddProduct={canManageProducts ? openQuickAddWithBarcode : undefined}
         onViewCart={() => {
           setIsCameraScannerOpen(false);
           setMobileTab('cart');
         }}
       />
+
+      {/* Quick Add New Scanned Product Right Inside POS */}
+      {quickAddDraft && (
+        <Modal
+          isOpen={true}
+          onClose={() => setQuickAddDraft(null)}
+          title="নতুন পণ্য দ্রুত সেভ ও কার্টে যোগ করুন"
+          subtitle={`বারকোড: ${quickAddDraft.barcode}`}
+          size="md"
+          footer={
+            <div className="flex justify-end gap-2 w-full">
+              <Button variant="outline" size="sm" type="button" onClick={() => setQuickAddDraft(null)}>
+                বাতিল
+              </Button>
+              <Button
+                variant="success"
+                size="sm"
+                type="button"
+                isLoading={isQuickSaving}
+                onClick={handleQuickAddSave}
+              >
+                ✅ সেভ করুন ও বিলে যোগ করুন
+              </Button>
+            </div>
+          }
+        >
+          <form onSubmit={handleQuickAddSave} className="space-y-3 text-xs">
+            {quickAddDraft.note && (
+              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-semibold flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-blue-600 shrink-0" />
+                <span>{quickAddDraft.note}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">পণ্যের নাম (যেমন: Meril Soap / Facewash) *</label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={quickAddDraft.name}
+                onChange={e => setQuickAddDraft({ ...quickAddDraft, name: e.target.value })}
+                placeholder="পণ্যের নাম লিখুন..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">ব্র্যান্ড / কোম্পানি</label>
+                <input
+                  type="text"
+                  value={quickAddDraft.brand}
+                  onChange={e => setQuickAddDraft({ ...quickAddDraft, brand: e.target.value })}
+                  placeholder="যেমন: Meril / Lux"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">ক্যাটাগরি</label>
+                <select
+                  value={quickAddDraft.category}
+                  onChange={e => setQuickAddDraft({ ...quickAddDraft, category: e.target.value as AccessoryCategory })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-blue-500 focus:outline-none"
+                >
+                  {SIMPLE_CATEGORIES.filter(c => c !== 'ALL').map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">কেনা দাম (৳)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={quickAddDraft.costPrice || ''}
+                  onChange={e => setQuickAddDraft({ ...quickAddDraft, costPrice: Number(e.target.value) })}
+                  placeholder="45"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">বিক্রয় দাম (MRP ৳) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={quickAddDraft.sellingPrice || ''}
+                  onChange={e => setQuickAddDraft({ ...quickAddDraft, sellingPrice: Number(e.target.value) })}
+                  placeholder="60"
+                  className="w-full px-3 py-2 rounded-xl border border-blue-400 bg-blue-50/40 font-mono font-bold focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">স্টক (পিস)</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={quickAddDraft.currentStock || ''}
+                  onChange={e => setQuickAddDraft({ ...quickAddDraft, currentStock: Number(e.target.value) })}
+                  placeholder="12"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       <PhoneConnectModal
         isOpen={isPhoneConnectOpen}

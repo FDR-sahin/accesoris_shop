@@ -28,10 +28,18 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickLogin = (demoEmail: string, demoPass: string) => {
+  const handleQuickLogin = async (demoEmail: string, demoPass: string) => {
     setEmail(demoEmail);
     setPassword(demoPass);
     setError(null);
+    try {
+      setLoading(true);
+      await login(demoEmail, demoPass);
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please verify your email and password.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -133,43 +141,51 @@ export const LoginPage: React.FC = () => {
           {/* Quick-Click Demo Credentials */}
           <div className="mt-8 pt-6 border-t border-slate-700/60">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3 text-center">
-              Quick Login Presets (Click to autofill)
+              Quick 1-Click Login Presets (ক্লিক করলেই সরাসরি লগইন হবে)
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickLogin('owner@auraluxe.com', 'admin123')}
-                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group"
+                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group disabled:opacity-50"
               >
                 <div className="font-bold text-white group-hover:text-blue-400">Super Admin</div>
                 <div className="text-[10px] text-slate-400 truncate">owner@auraluxe.com</div>
+                <div className="text-[10px] text-emerald-400 font-mono mt-0.5">Pass: admin123</div>
               </button>
 
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickLogin('manager@auraluxe.com', 'manager123')}
-                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group"
+                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group disabled:opacity-50"
               >
                 <div className="font-bold text-white group-hover:text-blue-400">Store Manager</div>
                 <div className="text-[10px] text-slate-400 truncate">manager@auraluxe.com</div>
+                <div className="text-[10px] text-emerald-400 font-mono mt-0.5">Pass: manager123</div>
               </button>
 
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickLogin('cashier@auraluxe.com', 'cashier123')}
-                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group"
+                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group disabled:opacity-50"
               >
                 <div className="font-bold text-white group-hover:text-blue-400">Front Cashier</div>
                 <div className="text-[10px] text-slate-400 truncate">cashier@auraluxe.com</div>
+                <div className="text-[10px] text-emerald-400 font-mono mt-0.5">Pass: cashier123</div>
               </button>
 
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => handleQuickLogin('store@auraluxe.com', 'store123')}
-                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group"
+                className="p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-900 border border-slate-700 text-left transition-colors cursor-pointer group disabled:opacity-50"
               >
                 <div className="font-bold text-white group-hover:text-blue-400">Storekeeper</div>
                 <div className="text-[10px] text-slate-400 truncate">store@auraluxe.com</div>
+                <div className="text-[10px] text-emerald-400 font-mono mt-0.5">Pass: store123</div>
               </button>
             </div>
           </div>

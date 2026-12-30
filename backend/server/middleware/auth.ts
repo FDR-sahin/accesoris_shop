@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { User, IUser } from '../models/User';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
+const getJwtSecret = () => process.env.JWT_SECRET || 'aura_luxe_accessories_secret_key_2026';
 
 export interface AuthRequest extends Request {
   user?: IUser;
@@ -17,7 +17,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
       return res.status(401).json({ success: false, message: 'Authentication token required' });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; email: string; role: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; email: string; role: string };
     const user = await User.findById(decoded.id).select('-password');
     
     if (!user) {

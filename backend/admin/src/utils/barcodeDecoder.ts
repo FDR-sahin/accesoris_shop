@@ -1,4 +1,11 @@
-import { BrowserMultiFormatReader, BarcodeFormat, DecodeHintType } from '@zxing/library';
+import {
+  MultiFormatReader,
+  BarcodeFormat,
+  DecodeHintType,
+  HTMLCanvasElementLuminanceSource,
+  BinaryBitmap,
+  HybridBinarizer,
+} from '@zxing/library';
 import { Product } from '../types';
 
 export interface DecodeBarcodeResult {
@@ -13,7 +20,7 @@ export interface DecodeBarcodeResult {
 /**
  * Configure hints for ZXing MultiFormatReader
  */
-function createZxingReader(): BrowserMultiFormatReader {
+function createZxingReader(): MultiFormatReader {
   const hints = new Map<DecodeHintType, any>();
   hints.set(DecodeHintType.POSSIBLE_FORMATS, [
     BarcodeFormat.CODE_128,
@@ -27,7 +34,15 @@ function createZxingReader(): BrowserMultiFormatReader {
     BarcodeFormat.DATA_MATRIX,
   ]);
   hints.set(DecodeHintType.TRY_HARDER, true);
-  return new BrowserMultiFormatReader(hints);
+  const reader = new MultiFormatReader();
+  reader.setHints(hints);
+  return reader;
+}
+
+function decodeCanvasWithZxing(reader: MultiFormatReader, canvas: HTMLCanvasElement) {
+  const luminanceSource = new HTMLCanvasElementLuminanceSource(canvas);
+  const binaryBitmap = new BinaryBitmap(new HybridBinarizer(luminanceSource));
+  return reader.decode(binaryBitmap);
 }
 
 /**
@@ -197,7 +212,7 @@ export async function decodeBarcodeFromFile(file: File | Blob): Promise<DecodeBa
     const scaledCanvas = drawScaledToCanvas(img, 1200);
 
     try {
-      const res = reader.decodeFromCanvas(scaledCanvas);
+      const res = decodeCanvasWithZxing(reader, scaledCanvas);
       if (res && res.getText()) {
         return {
           success: true,
@@ -212,7 +227,7 @@ export async function decodeBarcodeFromFile(file: File | Blob): Promise<DecodeBa
     // Strategy 3: ZXing on 90-degree rotated canvas (Phone held in portrait)
     try {
       const rot90 = rotateCanvas(scaledCanvas, 90);
-      const res = reader.decodeFromCanvas(rot90);
+      const res = decodeCanvasWithZxing(reader, rot90);
       if (res && res.getText()) {
         return {
           success: true,
@@ -227,7 +242,7 @@ export async function decodeBarcodeFromFile(file: File | Blob): Promise<DecodeBa
     // Strategy 4: ZXing on 270-degree rotated canvas
     try {
       const rot270 = rotateCanvas(scaledCanvas, 270);
-      const res = reader.decodeFromCanvas(rot270);
+      const res = decodeCanvasWithZxing(reader, rot270);
       if (res && res.getText()) {
         return {
           success: true,
@@ -242,7 +257,7 @@ export async function decodeBarcodeFromFile(file: File | Blob): Promise<DecodeBa
     // Strategy 5: ZXing with enhanced contrast (useful in low light or glare)
     try {
       const contrastCanvas = enhanceCanvasContrast(scaledCanvas);
-      const res = reader.decodeFromCanvas(contrastCanvas);
+      const res = decodeCanvasWithZxing(reader, contrastCanvas);
       if (res && res.getText()) {
         return {
           success: true,
@@ -257,7 +272,7 @@ export async function decodeBarcodeFromFile(file: File | Blob): Promise<DecodeBa
     // Strategy 6: ZXing on center crop (zoom in on the target)
     try {
       const centerCrop = cropCenterCanvas(scaledCanvas, 0.7);
-      const res = reader.decodeFromCanvas(centerCrop);
+      const res = decodeCanvasWithZxing(reader, centerCrop);
       if (res && res.getText()) {
         return {
           success: true,

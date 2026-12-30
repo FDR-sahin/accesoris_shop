@@ -31,6 +31,11 @@ export interface RolePermissions {
 }
 
 export type AccessoryCategory = 
+  | 'Soap & Body Care'
+  | 'Facewash & Skincare'
+  | 'Cosmetics & Beauty'
+  | 'Perfumes & Deodorants'
+  | 'Grocery & Daily Needs'
   | 'Bags & Backpacks'
   | 'Wallets & Cardholders'
   | 'Belts'

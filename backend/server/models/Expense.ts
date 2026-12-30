@@ -9,7 +9,7 @@ export interface IExpense extends Document {
   paymentMethod: string;
   recordedBy: string;
   notes?: string;
-  createdAt: string;
+  createdAt: Date | string;
 }
 
 const ExpenseSchema = new Schema(

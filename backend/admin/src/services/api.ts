@@ -24,15 +24,26 @@ function getAuthHeaders(): HeadersInit {
 }
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      ...getAuthHeaders(),
-      ...(options?.headers || {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers: {
+        ...getAuthHeaders(),
+        ...(options?.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error('ব্যাকএন্ড সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে টার্মিনালে সার্ভার চালু আছে কিনা দেখুন (npm run dev)।');
+  }
 
-  const data = await res.json();
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি (Status ${res.status})।`);
+  }
+
   if (!res.ok || data.success === false) {
     throw new Error(data.message || `API request failed with status ${res.status}`);
   }
@@ -63,6 +74,22 @@ export const adminApi = {
   async getProducts(): Promise<Product[]> {
     const res = await request<{ success: boolean; products: Product[] }>('/products');
     return res.products || [];
+  },
+
+  async lookupBarcode(barcode: string): Promise<{
+    foundInShop: boolean;
+    product?: Product;
+    foundOnline?: boolean;
+    suggestion?: {
+      barcode: string;
+      name?: string;
+      brand?: string;
+      image?: string;
+      category?: string;
+      material?: string;
+    };
+  }> {
+    return request(`/products/lookup/${encodeURIComponent(barcode.trim())}`);
   },
 
   async saveProduct(productData: Partial<Product>): Promise<Product> {
