@@ -11,7 +11,8 @@
     "server": "npm run build:admin && tsx backend/server/index.ts",
     "dev:vite": "vite backend/admin --port=3000 --host=0.0.0.0",
     "build:admin": "vite build backend/admin",
-    "build": "npm run build:admin",
+    "build:api": "esbuild backend/server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.mjs",
+    "build": "npm run build:admin && npm run build:api",
     "start": "tsx backend/server/index.ts",
     "clean": "node -e \"for (const d of ['dist','backend/admin/dist']) require('fs').rmSync(d, { recursive: true, force: true })\""
   },
