@@ -20,7 +20,6 @@ import { INITIAL_SETTINGS } from '../data/mockData';
 
 export type AdminTab = 
   | 'pos' 
-  | 'orders'
   | 'dashboard' 
   | 'products' 
   | 'inventory' 
@@ -55,12 +54,10 @@ interface AppContextType {
   expenses: Expense[];
   stockMovements: StockMovement[];
   settings: ShopSettings;
-  onlineOrders: Sale[];
   lowStockList: Product[];
   
   refreshData: () => Promise<void>;
   updateSettings: (newSettings: Partial<ShopSettings>) => Promise<void>;
-  updateOrderStatus: (orderId: string, status: string) => Promise<void>;
   saveProduct: (productData: Partial<Product>) => Promise<Product>;
   deleteProduct: (id: string) => Promise<void>;
   adjustStock: (params: { productId: string; type: StockMovementType; quantityDelta: number; reason: string }) => Promise<void>;
@@ -248,19 +245,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved;
   };
 
-  const onlineOrders = useMemo(() => {
-    return sales.filter(s => s.isOnlineOrder || s.invoiceNumber?.startsWith('ORD-'));
-  }, [sales]);
-
   const lowStockList = useMemo(() => {
     return products.filter(p => p.isActive && p.currentStock <= (p.alertThreshold || 12));
   }, [products]);
-
-  const updateOrderStatus = async (orderId: string, status: string) => {
-    await adminApi.updateOrderStatus(orderId, status);
-    addToast('success', 'Order Status Updated', `Order status successfully changed to ${status}.`);
-    await refreshData();
-  };
 
   const deleteProduct = async (id: string) => {
     await adminApi.deleteProduct(id);
@@ -404,11 +391,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         expenses,
         stockMovements,
         settings,
-        onlineOrders,
         lowStockList,
         refreshData,
         updateSettings,
-        updateOrderStatus,
         saveProduct,
         deleteProduct,
         adjustStock,

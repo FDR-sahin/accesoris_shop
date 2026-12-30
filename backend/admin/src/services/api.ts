@@ -137,14 +137,6 @@ export const adminApi = {
     return res.sales || [];
   },
 
-  async updateOrderStatus(id: string, status: string): Promise<Sale> {
-    const res = await request<{ success: boolean; sale: Sale }>(`/sales/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
-    return res.sale;
-  },
-
   async checkoutPOS(params: {
     cartItems: CartItem[];
     customerName: string;

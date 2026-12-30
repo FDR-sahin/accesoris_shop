@@ -12,15 +12,12 @@ import {
   Receipt, 
   TrendingUp, 
   Settings,
-  Lock,
-  PackageCheck
+  Lock
 } from 'lucide-react';
 
 export const AdminSidebar: React.FC = () => {
-  const { activeAdminTab, setActiveAdminTab, hasPermission, lang, activeUser, onlineOrders } = useApp();
+  const { activeAdminTab, setActiveAdminTab, hasPermission, lang, activeUser } = useApp();
   const { logout } = useAuth();
-
-  const pendingCount = onlineOrders.filter(o => (o.orderStatus || 'PENDING') === 'PENDING').length;
 
   const navItems = [
     { 
@@ -30,13 +27,6 @@ export const AdminSidebar: React.FC = () => {
       permission: 'pos:checkout',
       badge: 'Counter',
       icon: CreditCard
-    },
-    { 
-      tab: 'orders' as AdminTab, 
-      labelEn: 'Online Orders', 
-      labelBn: 'অনলাইন অর্ডারসমূহ', 
-      badge: pendingCount > 0 ? `${pendingCount} New` : undefined,
-      icon: PackageCheck
     },
     { 
       tab: 'dashboard' as AdminTab, 

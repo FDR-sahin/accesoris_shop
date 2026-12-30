@@ -33,9 +33,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     setLang, 
     activeAdminTab,
     setActiveAdminTab,
-    onlineOrders,
-    lowStockList,
-    formatMoney
+    lowStockList
   } = useApp();
   const { user, logout } = useAuth();
 
@@ -59,12 +57,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const pendingOrders = onlineOrders.filter(o => (o.orderStatus || 'PENDING') === 'PENDING');
-  const totalNotifications = lowStockList.length + pendingOrders.length;
+  const totalNotifications = lowStockList.length;
 
   const tabLabels: Record<AdminTab, string> = {
     pos: 'POS Cashier Terminal (বিক্রয়)',
-    orders: 'Online Orders (অনলাইন অর্ডার)',
     dashboard: 'Executive Dashboard & Analytics',
     products: 'Product Catalog & Pricing',
     inventory: 'Inventory Balances & Ledger',
@@ -133,7 +129,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-slate-900">
-                    {lang === 'bn' ? 'স্টক ও অর্ডার নোটিফিকেশন' : 'Stock & Order Alerts'}
+                    {lang === 'bn' ? 'স্টক সতর্কবার্তা (Alerts)' : 'Inventory Stock Alerts'}
                   </h3>
                   <span className="text-[10px] text-slate-400">
                     {totalNotifications} active alert(s)
@@ -148,41 +144,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
 
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                {/* 1. Pending Online Orders Alert */}
-                {pendingOrders.length > 0 && (
-                  <div className="p-3 bg-amber-50/60 hover:bg-amber-50 transition-colors">
-                    <div className="flex items-start gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-amber-100 text-amber-800 shrink-0 mt-0.5">
-                        <Package className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-bold text-slate-900">
-                            {pendingOrders.length} New Customer Order(s)
-                          </p>
-                          <span className="text-[10px] font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
-                            Pending
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5">
-                          Customers have placed orders from the public storefront awaiting confirmation.
-                        </p>
-                        <button
-                          onClick={() => {
-                            setActiveAdminTab('orders');
-                            setNotificationsOpen(false);
-                          }}
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
-                        >
-                          <span>Manage Orders</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. Low Stock Alerts (Stock <= 12 or alert threshold) */}
+                {/* Low Stock Alerts (Stock <= 12 or alert threshold) */}
                 {lowStockList.length > 0 ? (
                   <div className="p-2 space-y-2">
                     <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1">

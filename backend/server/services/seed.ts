@@ -103,28 +103,6 @@ export async function seedDatabase() {
       console.log(`[Seed] Seeded ${cleanCustomers.length} customers.`);
     }
 
-    // Ensure default demo customer exists with valid hashed password for public testing
-    const demoCustPhone = '01700000000';
-    let demoCustomer = await Customer.findOne({ phone: demoCustPhone });
-    if (!demoCustomer) {
-      demoCustomer = new Customer({
-        name: 'Tanvir Ahmed (Customer)',
-        phone: demoCustPhone,
-        email: 'customer@auraluxe.com',
-        password: 'customer123',
-        address: 'House 42, Road 11, Banani, Dhaka-1213',
-        totalSpent: 8500,
-        currentDue: 0,
-        totalOrders: 3,
-      });
-      await demoCustomer.save();
-      console.log('[Seed] Default demo customer created (01700000000 / customer123).');
-    } else if (!demoCustomer.password) {
-      demoCustomer.password = 'customer123';
-      await demoCustomer.save();
-      console.log('[Seed] Default demo customer password updated.');
-    }
-
     // 6. Seed Expenses
     const expenseCount = await Expense.countDocuments();
     if (expenseCount === 0) {

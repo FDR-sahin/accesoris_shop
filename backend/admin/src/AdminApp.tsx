@@ -12,7 +12,6 @@ import { CustomerList } from './components/admin/customers/CustomerList';
 import { ExpenseList } from './components/admin/expenses/ExpenseList';
 import { ProfitLossReport } from './components/admin/reports/ProfitLossReport';
 import { ShopSettingsView } from './components/admin/settings/ShopSettingsView';
-import { OnlineOrderList } from './components/admin/orders/OnlineOrderList';
 import { ToastContainer } from './components/common/ToastContainer';
 
 export const AdminApp: React.FC = () => {
@@ -23,8 +22,6 @@ export const AdminApp: React.FC = () => {
     switch (activeAdminTab) {
       case 'pos':
         return <PosTerminal />;
-      case 'orders':
-        return <OnlineOrderList />;
       case 'dashboard':
         return <DashboardOverview />;
       case 'products':
